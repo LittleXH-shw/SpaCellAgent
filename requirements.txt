@@ -1,0 +1,34 @@
+# CellAgent 项目依赖文件
+
+# LangChain 核心库 - 用于 LLM 调用和提示模板管理
+langchain>=0.1.0
+langchain-core>=0.1.0
+langchain-community>=0.0.20
+
+# Jupyter Notebook 操作 - 用于代码沙箱执行
+nbformat>=5.9.0
+nbconvert>=7.0.0
+jupyter>=1.0.0
+
+# 单细胞数据分析 - 用于读取和分析 scRNA-seq 数据
+scanpy>=1.9.0
+
+# 可选依赖 - 如果使用 OpenAI 或 DeepSeek API
+langchain-openai>=0.0.5
+
+# 环境变量管理 - 用于从 .env 文件加载配置
+python-dotenv>=1.0.0
+
+# Web API 服务依赖
+fastapi>=0.104.0
+uvicorn>=0.24.0
+python-multipart>=0.0.6
+# langserve>=0.0.20
+
+# 其他常用依赖（scanpy 可能需要）
+numpy>=1.24.0
+pandas>=2.0.0
+scipy>=1.10.0
+matplotlib>=3.7.0
+seaborn>=0.12.0
+
