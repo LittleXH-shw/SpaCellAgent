@@ -1,0 +1,1535 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SpaCellAgent — 智能单细胞分析平台</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/9.1.6/marked.min.js"></script>
+  <style>
+    :root {
+      --bg-base:#080d1a; --bg-card:#0f1629; --bg-surface:#161e36; --bg-hover:#1e2a45;
+      --border:#1e2d4d; --border-bright:#2a3f6e;
+      --teal:#00d4aa; --teal-dim:#00a882; --teal-glow:rgba(0,212,170,.18);
+      --purple:#7c3aed; --blue:#3b82f6; --green:#22c55e; --yellow:#f59e0b; --red:#ef4444;
+      --text:#e2e8f0; --text-dim:#94a3b8; --text-mute:#475569;
+      --sidebar-w:240px; --header-h:56px;
+    }
+    *{margin:0;padding:0;box-sizing:border-box;}
+    body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg-base);color:var(--text);min-height:100vh;overflow-x:hidden;}
+    a{color:inherit;text-decoration:none;}
+    ::-webkit-scrollbar{width:6px;height:6px;}
+    ::-webkit-scrollbar-track{background:var(--bg-card);}
+    ::-webkit-scrollbar-thumb{background:var(--border-bright);border-radius:4px;}
+    ::-webkit-scrollbar-thumb:hover{background:var(--teal-dim);}
+    #app{display:flex;height:100vh;overflow:hidden;}
+    /* Sidebar */
+    #sidebar{width:var(--sidebar-w);background:var(--bg-card);border-right:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0;overflow:hidden;}
+    .sidebar-logo{height:var(--header-h);display:flex;align-items:center;gap:10px;padding:0 16px;border-bottom:1px solid var(--border);flex-shrink:0;}
+    .logo-icon{width:32px;height:32px;background:linear-gradient(135deg,var(--teal),var(--purple));border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;}
+    .logo-text{font-size:15px;font-weight:700;letter-spacing:.3px;white-space:nowrap;}
+    .logo-text span{color:var(--teal);}
+    .sidebar-section{font-size:10px;text-transform:uppercase;letter-spacing:1px;color:var(--text-mute);padding:16px 16px 6px;}
+    .nav-item{display:flex;align-items:center;gap:10px;padding:9px 16px;cursor:pointer;font-size:13.5px;color:var(--text-dim);white-space:nowrap;position:relative;transition:background .15s,color .15s;}
+    .nav-item:hover{background:var(--bg-hover);color:var(--text);}
+    .nav-item.active{background:var(--teal-glow);color:var(--teal);font-weight:500;}
+    .nav-item.active::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--teal);border-radius:0 2px 2px 0;}
+    .nav-icon{width:18px;text-align:center;font-size:15px;flex-shrink:0;}
+    .nav-badge{margin-left:auto;background:var(--teal);color:#000;font-size:10px;font-weight:700;padding:1px 6px;border-radius:10px;}
+    .sidebar-bottom{margin-top:auto;border-top:1px solid var(--border);padding:12px 0;}
+    /* Main */
+    #main{flex:1;display:flex;flex-direction:column;overflow:hidden;}
+    #header{height:var(--header-h);background:var(--bg-card);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 20px;gap:12px;flex-shrink:0;}
+    .header-title{font-size:15px;font-weight:600;}
+    .header-actions{margin-left:auto;display:flex;gap:8px;align-items:center;}
+    .tag{font-size:11px;padding:2px 8px;border-radius:20px;background:rgba(0,212,170,.12);color:var(--teal);border:1px solid rgba(0,212,170,.3);font-weight:500;}
+    .tag.purple{background:rgba(124,58,237,.12);color:#a78bfa;border-color:rgba(124,58,237,.3);}
+    .tag.yellow{background:rgba(245,158,11,.12);color:var(--yellow);border-color:rgba(245,158,11,.3);}
+    .tag.red{background:rgba(239,68,68,.12);color:var(--red);border-color:rgba(239,68,68,.3);}
+    #content{flex:1;overflow-y:auto;padding:24px;}
+    .page{display:none;}.page.active{display:block;}
+    /* Cards */
+    .card{background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:20px;}
+    .card-title{font-size:14px;font-weight:600;margin-bottom:16px;display:flex;align-items:center;gap:8px;}
+    .card-title .icon{color:var(--teal);}
+    /* Grid */
+    .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+    .grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;}
+    .grid-4{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:16px;}
+    @media(max-width:1100px){.grid-4{grid-template-columns:1fr 1fr;}}
+    @media(max-width:900px){.grid-3,.grid-2{grid-template-columns:1fr;}}
+    /* Stat cards */
+    .stat-card{background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:18px 20px;display:flex;flex-direction:column;gap:6px;}
+    .stat-label{font-size:11.5px;color:var(--text-mute);text-transform:uppercase;letter-spacing:.5px;}
+    .stat-value{font-size:26px;font-weight:700;line-height:1;}
+    .stat-value.teal{color:var(--teal);}.stat-value.purple{color:#a78bfa;}.stat-value.green{color:var(--green);}.stat-value.yellow{color:var(--yellow);}
+    .stat-desc{font-size:12px;color:var(--text-dim);}
+    /* Buttons */
+    .btn{display:inline-flex;align-items:center;gap:7px;padding:8px 16px;border-radius:8px;border:none;cursor:pointer;font-size:13px;font-weight:500;transition:all .15s;white-space:nowrap;}
+    .btn-primary{background:var(--teal);color:#000;}.btn-primary:hover{background:#00f0c0;box-shadow:0 0 16px rgba(0,212,170,.4);}
+    .btn-secondary{background:var(--bg-surface);color:var(--text);border:1px solid var(--border-bright);}.btn-secondary:hover{background:var(--bg-hover);border-color:var(--teal);}
+    .btn-ghost{background:transparent;color:var(--text-dim);border:1px solid var(--border);}.btn-ghost:hover{background:var(--bg-hover);color:var(--text);}
+    .btn-danger{background:rgba(239,68,68,.15);color:var(--red);border:1px solid rgba(239,68,68,.3);}.btn-danger:hover{background:rgba(239,68,68,.25);}
+    .btn-sm{padding:5px 10px;font-size:12px;}.btn-lg{padding:11px 22px;font-size:14px;border-radius:10px;}
+    .btn:disabled{opacity:.4;cursor:not-allowed;}
+    /* Forms */
+    .form-group{margin-bottom:16px;}
+    .form-label{font-size:12.5px;font-weight:500;color:var(--text-dim);margin-bottom:6px;display:block;}
+    .form-control{width:100%;background:var(--bg-surface);border:1px solid var(--border-bright);border-radius:8px;padding:9px 12px;font-size:13.5px;color:var(--text);outline:none;transition:border-color .15s,box-shadow .15s;font-family:inherit;}
+    .form-control:focus{border-color:var(--teal);box-shadow:0 0 0 3px var(--teal-glow);}
+    .form-control::placeholder{color:var(--text-mute);}
+    textarea.form-control{resize:vertical;min-height:90px;}
+    .form-hint{font-size:11.5px;color:var(--text-mute);margin-top:4px;}
+    .form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+    /* Upload */
+    .upload-zone{border:2px dashed var(--border-bright);border-radius:12px;padding:32px 24px;text-align:center;cursor:pointer;transition:all .2s;background:var(--bg-surface);}
+    .upload-zone:hover,.upload-zone.drag-over{border-color:var(--teal);background:var(--teal-glow);}
+    .upload-icon{font-size:36px;margin-bottom:10px;opacity:.6;}
+    .upload-title{font-size:14px;font-weight:500;margin-bottom:4px;}
+    .upload-desc{font-size:12px;color:var(--text-mute);}
+    .upload-file-info{display:flex;align-items:center;gap:10px;background:var(--bg-surface);border:1px solid var(--border-bright);border-radius:8px;padding:10px 14px;margin-top:12px;}
+    .upload-progress{height:4px;background:var(--bg-hover);border-radius:2px;overflow:hidden;margin-top:8px;}
+    .upload-progress-fill{height:100%;background:var(--teal);border-radius:2px;transition:width .3s ease;}
+    /* Step items */
+    .step-list{display:flex;flex-direction:column;gap:10px;}
+    .step-item{background:var(--bg-surface);border:1px solid var(--border);border-radius:10px;overflow:hidden;transition:border-color .2s;}
+    .step-item.running{border-color:var(--teal);}.step-item.success{border-color:rgba(34,197,94,.4);}.step-item.failed{border-color:rgba(239,68,68,.4);}
+    .step-header{display:flex;align-items:center;gap:12px;padding:12px 16px;cursor:pointer;user-select:none;}
+    .step-num{width:26px;height:26px;border-radius:50%;background:var(--bg-card);border:1px solid var(--border-bright);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;flex-shrink:0;}
+    .step-num.running{border-color:var(--teal);color:var(--teal);}.step-num.success{background:rgba(34,197,94,.15);border-color:var(--green);color:var(--green);}.step-num.failed{background:rgba(239,68,68,.15);border-color:var(--red);color:var(--red);}
+    .step-title{font-size:13.5px;font-weight:500;flex:1;}
+    .step-status{font-size:12px;color:var(--text-mute);}.step-status.running{color:var(--teal);}.step-status.success{color:var(--green);}.step-status.failed{color:var(--red);}
+    .step-arrow{color:var(--text-mute);font-size:12px;transition:transform .2s;}.step-arrow.open{transform:rotate(90deg);}
+    .step-body{display:none;border-top:1px solid var(--border);padding:16px;}.step-body.open{display:block;}
+    /* Code */
+    .code-block{border-radius:8px;overflow:hidden;border:1px solid var(--border);margin:10px 0;}
+    .code-toolbar{background:#1a1f2e;padding:7px 12px;display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--border);}
+    .code-lang{font-size:11px;color:var(--text-mute);font-family:monospace;}
+    .code-copy{margin-left:auto;font-size:11px;cursor:pointer;color:var(--text-mute);}.code-copy:hover{color:var(--teal);}
+    .code-block pre{margin:0!important;border-radius:0!important;max-height:300px;overflow-y:auto;}
+    .code-block pre code{font-size:12.5px!important;}
+    /* Log console */
+    .log-console{background:#0a0e18;border:1px solid var(--border);border-radius:8px;padding:12px;font-family:'Consolas','Courier New',monospace;font-size:12px;line-height:1.6;max-height:260px;overflow-y:auto;}
+    .log-line{margin:1px 0;}.log-time{color:var(--text-mute);margin-right:8px;}
+    .log-info{color:#7dd3fc;}.log-success{color:var(--green);}.log-warn{color:var(--yellow);}.log-error{color:var(--red);}.log-sys{color:#c084fc;}
+    /* Progress */
+    .progress-bar-wrap{background:var(--bg-surface);border-radius:100px;height:6px;overflow:hidden;}
+    .progress-bar-fill{height:100%;background:linear-gradient(90deg,var(--teal),#5b8dee);border-radius:100px;transition:width .4s ease;}
+    /* Report */
+    .report-content{font-size:14px;line-height:1.8;color:var(--text);}
+    .report-content h1{font-size:20px;color:var(--teal);margin:0 0 12px;border-bottom:1px solid var(--border);padding-bottom:8px;}
+    .report-content h2{font-size:16px;color:#a78bfa;margin:20px 0 8px;}
+    .report-content h3{font-size:14px;margin:16px 0 6px;font-weight:600;}
+    .report-content p{margin:8px 0;}.report-content code{background:var(--bg-surface);padding:1px 5px;border-radius:4px;font-size:12.5px;color:#f472b6;font-family:monospace;}
+    .report-content pre{background:var(--bg-surface);border:1px solid var(--border);border-radius:8px;padding:12px;overflow-x:auto;margin:10px 0;}
+    .report-content pre code{background:none;padding:0;color:var(--text-dim);}
+    .report-content ul,ol{padding-left:20px;margin:8px 0;}.report-content li{margin:4px 0;}
+    .report-content strong{color:var(--text);}.report-content hr{border:none;border-top:1px solid var(--border);margin:16px 0;}
+    .report-content blockquote{border-left:3px solid var(--teal);padding:8px 12px;background:var(--bg-surface);border-radius:0 6px 6px 0;margin:10px 0;color:var(--text-dim);}
+    .report-content table{border-collapse:collapse;width:100%;margin:10px 0;font-size:13px;}
+    .report-content th{background:var(--bg-surface);padding:7px 12px;border:1px solid var(--border);font-weight:600;}
+    .report-content td{padding:7px 12px;border:1px solid var(--border);}
+    /* LLM cards */
+    .llm-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;}
+    .llm-card{background:var(--bg-surface);border:2px solid var(--border);border-radius:10px;padding:16px;cursor:pointer;transition:all .2s;}
+    .llm-card:hover{border-color:var(--border-bright);background:var(--bg-hover);}
+    .llm-card.selected{border-color:var(--teal);background:var(--teal-glow);}
+    /* Tool chips */
+    .tool-chip{font-size:11.5px;padding:3px 10px;border-radius:20px;background:var(--bg-surface);border:1px solid var(--border-bright);color:var(--text-dim);}
+    .tool-chip.python{color:#60a5fa;border-color:rgba(96,165,250,.35);background:rgba(96,165,250,.07);}
+    .tool-chip.r{color:#f87171;border-color:rgba(248,113,113,.35);background:rgba(248,113,113,.07);}
+    /* Table */
+    .table-wrap{overflow-x:auto;}
+    table{width:100%;border-collapse:collapse;font-size:13px;}
+    thead th{text-align:left;padding:9px 12px;font-size:11.5px;color:var(--text-mute);text-transform:uppercase;letter-spacing:.4px;border-bottom:1px solid var(--border);font-weight:500;}
+    tbody tr{border-bottom:1px solid var(--border);transition:background .1s;}
+    tbody tr:hover{background:var(--bg-hover);}
+    tbody td{padding:10px 12px;color:var(--text-dim);vertical-align:middle;}
+    tbody td:first-child{color:var(--text);font-weight:500;}
+    /* Misc */
+    .dot{width:7px;height:7px;border-radius:50%;display:inline-block;margin-right:5px;}
+    .dot.green{background:var(--green);box-shadow:0 0 6px rgba(34,197,94,.6);}
+    .dot.yellow{background:var(--yellow);box-shadow:0 0 6px rgba(245,158,11,.6);}
+    .dot.red{background:var(--red);box-shadow:0 0 6px rgba(239,68,68,.6);}
+    .dot.blue{background:var(--blue);box-shadow:0 0 6px rgba(59,130,246,.6);animation:pulse 1.2s infinite;}
+    .chip{font-size:12px;padding:3px 10px;border-radius:20px;background:var(--bg-surface);border:1px solid var(--border);color:var(--text-dim);}
+    .chip-group{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;}
+    .divider{border:none;border-top:1px solid var(--border);margin:20px 0;}
+    .section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;}
+    .section-title{font-size:15px;font-weight:600;display:flex;align-items:center;gap:8px;}
+    .section-title .icon{color:var(--teal);}
+    .tabs{display:flex;gap:2px;border-bottom:1px solid var(--border);margin-bottom:16px;}
+    .tab{padding:8px 16px;font-size:13px;cursor:pointer;color:var(--text-mute);border-bottom:2px solid transparent;transition:all .15s;margin-bottom:-1px;}
+    .tab:hover{color:var(--text);}.tab.active{color:var(--teal);border-bottom-color:var(--teal);font-weight:500;}
+    .hero{background:linear-gradient(135deg,rgba(0,212,170,.07) 0%,rgba(124,58,237,.07) 100%);border:1px solid var(--border);border-radius:14px;padding:28px;margin-bottom:20px;position:relative;overflow:hidden;}
+    .hero::before{content:'';position:absolute;right:-60px;top:-60px;width:240px;height:240px;background:radial-gradient(circle,rgba(0,212,170,.1) 0%,transparent 70%);pointer-events:none;}
+    .hero-title{font-size:22px;font-weight:700;margin-bottom:6px;}
+    .hero-desc{font-size:13.5px;color:var(--text-dim);max-width:520px;line-height:1.6;}
+    .hero-actions{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap;}
+    .accent-line{width:36px;height:3px;background:linear-gradient(90deg,var(--teal),var(--purple));border-radius:2px;margin-bottom:12px;}
+    .attempt-tag{font-size:11px;padding:2px 7px;border-radius:4px;background:rgba(245,158,11,.12);color:var(--yellow);border:1px solid rgba(245,158,11,.25);margin-bottom:10px;display:inline-block;}
+    .attempt-tag.ok{background:rgba(34,197,94,.1);color:var(--green);border-color:rgba(34,197,94,.25);}
+    /* Notifications */
+    #notify{position:fixed;bottom:20px;right:20px;display:flex;flex-direction:column;gap:8px;z-index:999;}
+    .notify-item{background:var(--bg-card);border:1px solid var(--border-bright);border-radius:10px;padding:12px 16px;font-size:13px;min-width:280px;display:flex;align-items:center;gap:10px;animation:fadeIn .3s ease;}
+    .notify-item.success{border-color:rgba(34,197,94,.5);}.notify-item.error{border-color:rgba(239,68,68,.5);}.notify-item.info{border-color:rgba(59,130,246,.5);}
+    /* Modal */
+    .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);backdrop-filter:blur(4px);z-index:100;display:none;align-items:center;justify-content:center;}
+    .modal-overlay.open{display:flex;}
+    .modal{background:var(--bg-card);border:1px solid var(--border-bright);border-radius:14px;padding:24px;width:520px;max-width:90vw;animation:fadeIn .25s ease;}
+    .modal-title{font-size:16px;font-weight:700;margin-bottom:16px;}
+    .modal-footer{display:flex;justify-content:flex-end;gap:8px;margin-top:20px;}
+    /* Animations */
+    @keyframes pulse{0%,100%{opacity:1;}50%{opacity:.45;}}
+    @keyframes spin{to{transform:rotate(360deg);}}
+    @keyframes fadeIn{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+    .animate-in{animation:fadeIn .3s ease;}
+    .spinner{animation:spin .8s linear infinite;display:inline-block;}
+    /* Error alert */
+    .alert{border-radius:8px;padding:12px 16px;font-size:13px;display:flex;gap:10px;align-items:flex-start;}
+    .alert-error{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.3);color:#fca5a5;}
+    .alert-warn{background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.3);color:#fcd34d;}
+    .alert-info{background:rgba(59,130,246,.1);border:1px solid rgba(59,130,246,.3);color:#93c5fd;}
+  </style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ════ SIDEBAR ════ -->
+  <nav id="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">🧬</div>
+      <div class="logo-text">Spa<span>Cell</span>Agent</div>
+    </div>
+    <div style="overflow-y:auto;flex:1;">
+      <div class="sidebar-section">概览</div>
+      <div class="nav-item active" onclick="navigate('dashboard')"><span class="nav-icon">⬡</span>控制台</div>
+      <div class="nav-item" onclick="navigate('history')"><span class="nav-icon">🕘</span>历史分析</div>
+      <div class="sidebar-section">分析</div>
+      <div class="nav-item" onclick="navigate('new-analysis')"><span class="nav-icon">✦</span>新建分析</div>
+      <div class="nav-item" id="nav-running" onclick="navigate('running')"><span class="nav-icon">▶</span>执行进度</div>
+      <div class="nav-item" id="nav-results" onclick="navigate('results')"><span class="nav-icon">📊</span>分析报告</div>
+      <div class="sidebar-section">系统</div>
+      <div class="nav-item" onclick="navigate('config')"><span class="nav-icon">⚙</span>模型配置</div>
+      <div class="nav-item" onclick="navigate('tools')"><span class="nav-icon">🔧</span>工具注册表</div>
+    </div>
+    <div style="margin-top:auto;border-top:1px solid var(--border);padding:12px 0;">
+      <div class="nav-item" onclick="navigate('about')"><span class="nav-icon">ℹ</span>关于项目</div>
+    </div>
+  </nav>
+
+  <!-- ════ MAIN ════ -->
+  <div id="main">
+    <header id="header">
+      <div class="header-title" id="page-title">控制台</div>
+      <div class="header-actions">
+        <span class="tag" id="lang-tag">Python</span>
+        <span class="tag purple" id="llm-tag">未配置</span>
+        <div style="width:1px;height:20px;background:var(--border);margin:0 4px;"></div>
+        <div style="display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--text-dim);" id="backend-status">
+          <span class="dot yellow"></span>检测中…
+        </div>
+      </div>
+    </header>
+
+    <main id="content">
+
+      <!-- ════ DASHBOARD ════ -->
+      <div class="page active animate-in" id="page-dashboard">
+        <div class="hero">
+          <div class="accent-line"></div>
+          <div class="hero-title">欢迎使用 <span style="color:var(--teal)">SpaCellAgent</span> 🧬</div>
+          <div class="hero-desc">基于大语言模型的多智能体单细胞 / 空间转录组学自动化分析框架。输入数据文件和分析任务，Agent 自动规划、生成代码并执行，支持 Python（Scanpy）和 R（Seurat/monocle3）双工作流。</div>
+          <div class="hero-actions">
+            <button class="btn btn-primary btn-lg" onclick="navigate('new-analysis')">✦ 开始新分析</button>
+            <button class="btn btn-secondary btn-lg" onclick="navigate('config')">⚙ 配置模型</button>
+          </div>
+        </div>
+        <div class="grid-4" style="margin-bottom:20px;" id="dash-stats">
+          <div class="stat-card"><div class="stat-label">已完成分析</div><div class="stat-value teal" id="stat-total">0</div><div class="stat-desc">历史记录</div></div>
+          <div class="stat-card"><div class="stat-label">成功任务</div><div class="stat-value green" id="stat-ok">0</div><div class="stat-desc">状态：complete</div></div>
+          <div class="stat-card"><div class="stat-label">当前 LLM</div><div class="stat-value purple" style="font-size:16px;" id="stat-llm">—</div><div class="stat-desc">模型后端</div></div>
+          <div class="stat-card"><div class="stat-label">运行中</div><div class="stat-value yellow" id="stat-running">0</div><div class="stat-desc">进行中的任务</div></div>
+        </div>
+        <div class="card">
+          <div class="card-title"><span class="icon">🕘</span>近期分析</div>
+          <div class="table-wrap"><table>
+            <thead><tr><th>任务描述</th><th>文件</th><th>语言</th><th>状态</th><th>步骤</th><th>时间</th><th>操作</th></tr></thead>
+            <tbody id="dash-history-table"><tr><td colspan="7" style="text-align:center;color:var(--text-mute);padding:24px;">暂无历史记录，点击"开始新分析"创建第一个任务</td></tr></tbody>
+          </table></div>
+        </div>
+      </div>
+
+      <!-- ════ CONFIG ════ -->
+      <div class="page animate-in" id="page-config">
+        <div class="section-header"><div class="section-title"><span class="icon">⚙</span>模型配置</div></div>
+        <div class="card" style="margin-bottom:16px;">
+          <div class="card-title"><span class="icon">🤖</span>选择 LLM 后端</div>
+          <div class="llm-cards">
+            <div class="llm-card selected" id="llm-deepseek" onclick="selectLLMCard('deepseek')">
+              <div style="font-size:22px;margin-bottom:8px;">🌊</div>
+              <div style="font-size:14px;font-weight:600;margin-bottom:3px;">DeepSeek</div>
+              <div style="font-size:11.5px;color:var(--text-mute);">高性价比，中文支持优秀</div>
+            </div>
+            <div class="llm-card" id="llm-openai" onclick="selectLLMCard('openai')">
+              <div style="font-size:22px;margin-bottom:8px;">⬢</div>
+              <div style="font-size:14px;font-weight:600;margin-bottom:3px;">OpenAI GPT-4</div>
+              <div style="font-size:11.5px;color:var(--text-mute);">通用能力强，代码生成优秀</div>
+            </div>
+            <div class="llm-card" id="llm-ollama" onclick="selectLLMCard('ollama')">
+              <div style="font-size:22px;margin-bottom:8px;">🦙</div>
+              <div style="font-size:14px;font-weight:600;margin-bottom:3px;">Ollama 本地</div>
+              <div style="font-size:11.5px;color:var(--text-mute);">本地运行，数据完全隐私</div>
+            </div>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-title"><span class="icon">🔑</span>API 配置</div>
+            <div class="form-group">
+              <label class="form-label" id="api-key-label">API 密钥</label>
+              <input type="password" class="form-control" id="cfg-api-key" placeholder="sk-xxxxxxxxxxxxxxxx" />
+              <div class="form-hint" id="api-key-hint">在对应平台获取</div>
+            </div>
+            <div class="form-group" id="base-url-group">
+              <label class="form-label">Base URL</label>
+              <input type="text" class="form-control" id="cfg-base-url" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">模型名称</label>
+              <input type="text" class="form-control" id="cfg-model" placeholder="deepseek-chat" />
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-title"><span class="icon">🎛</span>运行参数</div>
+            <div class="form-group">
+              <label class="form-label">每步最大重试次数</label>
+              <input type="number" class="form-control" id="cfg-max-attempts" value="5" min="1" max="10" />
+              <div class="form-hint">代码执行失败时自动重试的最大次数</div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Jupyter Kernel</label>
+              <select class="form-control" id="cfg-kernel">
+                <option value="auto">自动检测（根据语言）</option>
+                <option value="python3">python3</option>
+                <option value="ir">ir（R 语言）</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Notebook 保存路径</label>
+              <input type="text" class="form-control" id="cfg-notebook-path" value="./examples/notebooks/analysis.ipynb" />
+            </div>
+            <div class="form-group" style="margin-top:14px;padding-top:14px;border-top:1px solid rgba(255,255,255,0.07)">
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+                <label class="form-label" style="margin:0;cursor:pointer;" for="cfg-bio-evaluator">
+                  🧬 生物学验证器 (BioEvaluator)
+                </label>
+                <label style="position:relative;display:inline-block;width:40px;height:22px;flex-shrink:0;">
+                  <input type="checkbox" id="cfg-bio-evaluator" style="opacity:0;width:0;height:0;">
+                  <span style="
+                    position:absolute;inset:0;background:#1e293b;border:1px solid rgba(255,255,255,0.2);
+                    border-radius:11px;cursor:pointer;transition:.2s;
+                  " id="bio-toggle-track"></span>
+                  <span id="bio-toggle-thumb" style="
+                    position:absolute;top:3px;left:3px;width:16px;height:16px;
+                    background:#4b5563;border-radius:50%;transition:.2s;pointer-events:none;
+                  "></span>
+                </label>
+              </div>
+              <div class="form-hint">开启后，轨迹推断（PAGA/DPT/slingshot/monocle3）步骤成功时自动搜索 PubMed 文献，用 LLM 验证生物学合理性。默认关闭。</div>
+              <div class="form-group" id="pubmed-key-group" style="margin-top:10px;display:none;">
+                <label class="form-label">NCBI API Key <span style="color:var(--text-mute);font-weight:400;">（可选）</span></label>
+                <input type="text" class="form-control" id="cfg-pubmed-api-key" placeholder="提升 PubMed 速率限制（10/s → 3/s）" />
+                <div class="form-hint">在 <a href="https://www.ncbi.nlm.nih.gov/account/" target="_blank" style="color:var(--teal)">NCBI 账号</a> 申请，可选</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div style="display:flex;gap:10px;margin-top:4px;">
+          <button class="btn btn-primary" onclick="saveConfig()">💾 保存配置</button>
+          <button class="btn btn-secondary" onclick="testConnection()">🔌 测试连接</button>
+        </div>
+        <div id="test-result" style="margin-top:12px;"></div>
+      </div>
+
+      <!-- ════ NEW ANALYSIS ════ -->
+      <div class="page animate-in" id="page-new-analysis">
+        <div class="section-header"><div class="section-title"><span class="icon">✦</span>新建分析任务</div></div>
+        <div class="grid-2">
+          <div style="display:flex;flex-direction:column;gap:16px;">
+            <div class="card">
+              <div class="card-title"><span class="icon">📁</span>上传数据文件</div>
+              <div class="upload-zone" id="upload-zone"
+                   onclick="document.getElementById('file-input').click()"
+                   ondragover="event.preventDefault();this.classList.add('drag-over')"
+                   ondragleave="this.classList.remove('drag-over')"
+                   ondrop="handleFileDrop(event)">
+                <div class="upload-icon">🗄️</div>
+                <div class="upload-title">点击或拖拽上传数据文件</div>
+                <div class="upload-desc">支持 .h5ad（AnnData）或 .rds（Seurat 对象）格式</div>
+              </div>
+              <input type="file" id="file-input" style="display:none;" accept=".h5ad,.rds" onchange="handleFileSelect(event)" />
+              <div id="upload-progress-wrap" style="display:none;margin-top:8px;">
+                <div style="font-size:12px;color:var(--text-mute);margin-bottom:4px;" id="upload-progress-text">上传中…</div>
+                <div class="upload-progress"><div class="upload-progress-fill" id="upload-progress-fill" style="width:0%"></div></div>
+              </div>
+              <div class="upload-file-info" id="file-info" style="display:none;">
+                <span style="font-size:20px;color:var(--teal);">📄</span>
+                <div><div style="font-size:13px;font-weight:500;" id="file-name">—</div><div style="font-size:11px;color:var(--text-mute);" id="file-size">—</div></div>
+                <button class="btn btn-ghost btn-sm" style="margin-left:auto;" onclick="clearFile()">✕</button>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-title"><span class="icon">📝</span>分析任务描述</div>
+              <div class="form-group" style="margin-bottom:8px;">
+                <textarea class="form-control" id="task-input" rows="5"
+                  placeholder="请用自然语言描述您的分析目标，例如：&#10;&#10;对 PBMC 单细胞 RNA-seq 数据进行完整分析，包括质控过滤、归一化、高变基因筛选、PCA 降维、UMAP 可视化、Leiden 聚类，并根据 marker 基因进行细胞类型注释。"></textarea>
+              </div>
+              <div class="form-hint" style="margin-bottom:12px;">💡 可指定使用 Python/Scanpy 或 R/Seurat，Agent 会自动选择工具</div>
+              <div class="chip-group">
+                <div class="chip" onclick="insertExample(1)" style="cursor:pointer;">📌 PBMC 标准分析</div>
+                <div class="chip" onclick="insertExample(2)" style="cursor:pointer;">🔬 轨迹推断 (PAGA)</div>
+                <div class="chip" onclick="insertExample(3)" style="cursor:pointer;">🗺️ 空间转录组</div>
+                <div class="chip" onclick="insertExample(4)" style="cursor:pointer;">🔴 批次效应校正</div>
+              </div>
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:16px;">
+            <div class="card">
+              <div class="card-title"><span class="icon">⚙</span>分析选项</div>
+              <div class="form-group">
+                <label class="form-label">编程语言</label>
+                <select class="form-control" id="lang-select">
+                  <option value="auto" selected>自动检测（从任务描述判断）</option>
+                  <option value="python">Python（Scanpy / Squidpy）</option>
+                  <option value="r">R（Seurat / monocle3）</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label">当前 LLM</label>
+                <div class="form-control" style="background:var(--bg-base);opacity:.8;cursor:default;" id="current-llm-display">未配置 — 请先在【模型配置】设置</div>
+              </div>
+              <div class="form-group" style="margin-bottom:0;">
+                <label class="form-label">错误模式库</label>
+                <select class="form-control"><option selected>启用（自动命中常见错误修复）</option><option>禁用</option></select>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-title"><span class="icon">🔍</span>数据预览</div>
+              <div id="data-preview-empty" style="color:var(--text-mute);font-size:13px;text-align:center;padding:20px 0;">上传数据文件后显示结构预览</div>
+              <div id="data-preview-content" style="display:none;">
+                <div class="form-row" style="margin-bottom:10px;">
+                  <div style="background:var(--bg-surface);border-radius:8px;padding:10px 14px;text-align:center;">
+                    <div style="font-size:20px;font-weight:700;color:var(--teal);" id="prev-ncells">—</div>
+                    <div style="font-size:11px;color:var(--text-mute);">细胞数</div>
+                  </div>
+                  <div style="background:var(--bg-surface);border-radius:8px;padding:10px 14px;text-align:center;">
+                    <div style="font-size:20px;font-weight:700;color:#a78bfa;" id="prev-ngenes">—</div>
+                    <div style="font-size:11px;color:var(--text-mute);">基因数</div>
+                  </div>
+                </div>
+                <div id="prev-obs" style="font-size:12px;color:var(--text-mute);line-height:1.6;"></div>
+              </div>
+            </div>
+            <button class="btn btn-primary btn-lg" style="width:100%;" id="start-btn" onclick="startAnalysis()" disabled>
+              🚀 开始分析
+            </button>
+            <div id="start-error" style="display:none;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ════ RUNNING ════ -->
+      <div class="page animate-in" id="page-running">
+        <div class="section-header">
+          <div class="section-title"><span class="icon">▶</span>分析执行进度</div>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <span class="tag yellow" id="running-status-tag">⏳ 准备中</span>
+            <button class="btn btn-danger btn-sm" id="stop-btn" onclick="stopTask()">⏹ 中止</button>
+          </div>
+        </div>
+        <!-- Task banner -->
+        <div class="card" style="margin-bottom:16px;padding:14px 18px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+            <div>
+              <div style="font-size:13px;font-weight:600;margin-bottom:3px;" id="running-task-title">等待任务启动…</div>
+              <div style="font-size:12px;color:var(--text-mute);" id="running-task-meta">—</div>
+            </div>
+            <div style="text-align:right;">
+              <div style="font-size:13px;font-weight:600;color:var(--teal);" id="running-step-info">步骤 — / —</div>
+              <div style="font-size:11px;color:var(--text-mute);" id="running-elapsed">—</div>
+            </div>
+          </div>
+          <div style="margin-top:10px;">
+            <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text-mute);margin-bottom:4px;">
+              <span>总体进度</span><span id="progress-pct">0%</span>
+            </div>
+            <div class="progress-bar-wrap"><div class="progress-bar-fill" id="progress-fill" style="width:0%;"></div></div>
+          </div>
+        </div>
+        <div class="grid-2" style="gap:16px;">
+          <div>
+            <div style="font-size:13px;font-weight:600;margin-bottom:12px;color:var(--text-dim);">执行步骤</div>
+            <div class="step-list" id="step-list"></div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:16px;">
+            <div class="card">
+              <div class="card-title"><span class="icon">🖥</span>实时日志</div>
+              <div class="log-console" id="log-console"><div style="color:var(--text-mute);font-size:12px;">等待分析启动…</div></div>
+            </div>
+            <div class="card" id="current-code-card" style="display:none;">
+              <div class="card-title"><span class="icon">💻</span>当前步骤代码</div>
+              <div style="font-size:13px;font-weight:500;margin-bottom:8px;" id="current-step-desc">—</div>
+              <div id="current-attempt-tag"></div>
+              <div id="current-tools-row" style="font-size:12px;color:var(--text-mute);margin-bottom:8px;"></div>
+              <div class="code-block">
+                <div class="code-toolbar">
+                  <span class="code-lang" id="current-code-lang">python</span>
+                  <span class="code-copy" onclick="copyCode(this)">📋 复制</span>
+                </div>
+                <pre><code id="current-code-el">// 代码生成中…</code></pre>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ════ RESULTS ════ -->
+      <div class="page animate-in" id="page-results">
+        <div class="section-header">
+          <div class="section-title"><span class="icon">📊</span>分析报告</div>
+          <div style="display:flex;gap:8px;">
+            <button class="btn btn-secondary btn-sm" onclick="downloadReport()">⬇ 下载报告</button>
+          </div>
+        </div>
+        <div id="results-empty" style="text-align:center;padding:60px 0;color:var(--text-mute);">
+          <div style="font-size:40px;margin-bottom:12px;">📄</div>
+          <div style="font-size:14px;">暂无报告，请先完成一次分析任务</div>
+          <button class="btn btn-primary" style="margin-top:16px;" onclick="navigate('new-analysis')">✦ 开始新分析</button>
+        </div>
+        <div id="results-content" style="display:flex;gap:16px;align-items:flex-start;display:none;">
+          <div style="width:180px;flex-shrink:0;"><div class="card" style="padding:12px;" id="report-toc"></div></div>
+          <div style="flex:1;min-width:0;">
+            <div class="tabs">
+              <div class="tab active" onclick="switchTab(this,'report-tab')">📝 分析报告</div>
+              <div class="tab" onclick="switchTab(this,'steps-tab')">📋 步骤详情</div>
+            </div>
+            <div id="report-tab" class="card"><div class="report-content" id="report-render"></div></div>
+            <div id="steps-tab" style="display:none;"><div class="step-list" id="result-steps-list"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ════ HISTORY ════ -->
+      <div class="page animate-in" id="page-history">
+        <div class="section-header">
+          <div class="section-title"><span class="icon">🕘</span>历史分析</div>
+          <button class="btn btn-secondary btn-sm" onclick="loadHistory()">🔄 刷新</button>
+        </div>
+        <div class="card">
+          <div class="table-wrap"><table>
+            <thead><tr><th>#</th><th>任务描述</th><th>语言</th><th>步骤</th><th>状态</th><th>创建时间</th><th>操作</th></tr></thead>
+            <tbody id="history-table"><tr><td colspan="7" style="text-align:center;color:var(--text-mute);padding:24px;">加载中…</td></tr></tbody>
+          </table></div>
+        </div>
+      </div>
+
+      <!-- ════ TOOLS ════ -->
+      <div class="page animate-in" id="page-tools">
+        <div class="section-header"><div class="section-title"><span class="icon">🔧</span>工具注册表</div></div>
+        <div class="card" style="margin-bottom:16px;">
+          <div class="card-title"><span class="icon">🐍</span>Python 工具</div>
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            <div style="display:flex;align-items:flex-start;gap:12px;padding:12px;background:var(--bg-surface);border-radius:8px;"><span class="tool-chip python">Scanpy</span><div style="font-size:12.5px;color:var(--text-mute);">开源 Python 单细胞基因表达分析工具包，提供质控、归一化、降维、聚类等完整流程。</div></div>
+            <div style="display:flex;align-items:flex-start;gap:12px;padding:12px;background:var(--bg-surface);border-radius:8px;"><span class="tool-chip python">Squidpy</span><div style="font-size:12.5px;color:var(--text-mute);">基于 Scanpy 的空间转录组/空间组学框架，支持空间自相关和细胞间通讯分析。</div></div>
+            <div style="display:flex;align-items:flex-start;gap:12px;padding:12px;background:var(--bg-surface);border-radius:8px;"><span class="tool-chip python">PAGA</span><div style="font-size:12.5px;color:var(--text-mute);">基于图拓扑的细胞发育轨迹推断算法，分析细胞群体之间的发育关系。</div></div>
+            <div style="display:flex;align-items:flex-start;gap:12px;padding:12px;background:var(--bg-surface);border-radius:8px;"><span class="tool-chip python">DPT</span><div style="font-size:12.5px;color:var(--text-mute);">扩散伪时间（Diffusion Pseudotime）算法，推断单细胞数据中的发育轨迹和伪时间。</div></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title"><span class="icon">Ⓡ</span>R 工具</div>
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            <div style="display:flex;align-items:flex-start;gap:12px;padding:12px;background:var(--bg-surface);border-radius:8px;"><span class="tool-chip r">Seurat</span><div style="font-size:12.5px;color:var(--text-mute);">R 单细胞基因组学工具包，提供 QC、归一化、降维、聚类和可视化等完整工作流。</div></div>
+            <div style="display:flex;align-items:flex-start;gap:12px;padding:12px;background:var(--bg-surface);border-radius:8px;"><span class="tool-chip r">monocle3</span><div style="font-size:12.5px;color:var(--text-mute);">R 轨迹推断与伪时间分析包，支持 learn_graph 和细胞发育序列分析。</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ════ ABOUT ════ -->
+      <div class="page animate-in" id="page-about">
+        <div class="hero" style="margin-bottom:20px;">
+          <div class="accent-line"></div>
+          <div class="hero-title">🧬 SpaCellAgent</div>
+          <div class="hero-desc">基于大语言模型的多智能体自动化单细胞/空间转录组学分析框架</div>
+        </div>
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-title"><span class="icon">🏗</span>架构组件</div>
+            <div style="display:flex;flex-direction:column;gap:10px;">
+              <div style="padding:10px;background:var(--bg-surface);border-radius:8px;"><div style="font-size:13px;font-weight:600;color:var(--teal);margin-bottom:3px;">Planner</div><div style="font-size:12px;color:var(--text-mute);">将用户任务分解为有序步骤，自动选择 Python/R 语言</div></div>
+              <div style="padding:10px;background:var(--bg-surface);border-radius:8px;"><div style="font-size:13px;font-weight:600;color:#a78bfa;margin-bottom:3px;">ToolSelector</div><div style="font-size:12px;color:var(--text-mute);">根据步骤描述从工具注册表选择最合适的生信工具</div></div>
+              <div style="padding:10px;background:var(--bg-surface);border-radius:8px;"><div style="font-size:13px;font-weight:600;color:#60a5fa;margin-bottom:3px;">CodeProgrammer</div><div style="font-size:12px;color:var(--text-mute);">调用 LLM 生成 Python/R 代码，含轨迹推断标准输出规范</div></div>
+              <div style="padding:10px;background:var(--bg-surface);border-radius:8px;"><div style="font-size:13px;font-weight:600;color:var(--green);margin-bottom:3px;">Evaluator</div><div style="font-size:12px;color:var(--text-mute);">评估代码执行结果，判断成功/失败，提供改进建议</div></div>
+              <div style="padding:10px;background:var(--bg-surface);border-radius:8px;"><div style="font-size:13px;font-weight:600;color:var(--yellow);margin-bottom:3px;">ErrorPatternLibrary</div><div style="font-size:12px;color:var(--text-mute);">内置常见错误模式库，命中错误时提供定向修复策略</div></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-title"><span class="icon">🖥</span>启动后端</div>
+            <div style="font-size:13px;color:var(--text-dim);margin-bottom:12px;line-height:1.7;">在项目根目录运行以下命令启动 FastAPI 后端服务，然后在浏览器访问 <code>http://localhost:8000</code></div>
+            <div class="code-block">
+              <div class="code-toolbar"><span class="code-lang">bash</span><span class="code-copy" onclick="copyCode(this)">📋 复制</span></div>
+              <pre><code class="language-bash"># 安装后端依赖
+pip install fastapi uvicorn python-multipart
+
+# 启动服务
+uvicorn api:app --host 0.0.0.0 --port 8000 --reload</code></pre>
+            </div>
+            <div style="font-size:13px;color:var(--text-dim);margin-top:12px;margin-bottom:8px;">API 端点说明：</div>
+            <div style="display:flex;flex-direction:column;gap:6px;font-size:12px;">
+              <div style="display:flex;gap:8px;"><code style="color:var(--green);">POST</code><span>/api/upload</span><span style="color:var(--text-mute);margin-left:auto;">上传数据文件</span></div>
+              <div style="display:flex;gap:8px;"><code style="color:var(--green);">POST</code><span>/api/tasks</span><span style="color:var(--text-mute);margin-left:auto;">创建分析任务</span></div>
+              <div style="display:flex;gap:8px;"><code style="color:var(--blue);">GET</code><span>/api/tasks/{id}/events</span><span style="color:var(--text-mute);margin-left:auto;">SSE 实时流</span></div>
+              <div style="display:flex;gap:8px;"><code style="color:var(--blue);">GET</code><span>/api/tasks/{id}/report</span><span style="color:var(--text-mute);margin-left:auto;">获取报告</span></div>
+              <div style="display:flex;gap:8px;"><code style="color:var(--blue);">GET</code><span>/api/history</span><span style="color:var(--text-mute);margin-left:auto;">历史记录</span></div>
+              <div style="display:flex;gap:8px;"><code style="color:var(--green);">POST</code><span>/api/config</span><span style="color:var(--text-mute);margin-left:auto;">保存配置</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<div id="notify"></div>
+
+<div class="modal-overlay" id="start-modal">
+  <div class="modal">
+    <div class="modal-title">🚀 确认启动分析</div>
+    <div style="font-size:13.5px;color:var(--text-dim);line-height:1.7;" id="start-modal-body"></div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('start-modal')">取消</button>
+      <button class="btn btn-primary" id="confirm-start-btn" onclick="confirmStart()">确认启动</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════════════════════════════════════
+//  Global state
+// ══════════════════════════════════════════════════════════════════════════════
+const S = {
+  taskId: null,
+  eventSource: null,
+  uploadedFilePath: null,
+  uploadedFileName: null,
+  steps: [],          // {id, description, status, attempts, code, language, tools}
+  logs: [],
+  reportContent: null,
+  startedAt: null,
+  elapsedTimer: null,
+  config: {},         // loaded from API
+};
+
+const PAGE_TITLES = {
+  dashboard:'控制台', config:'模型配置', 'new-analysis':'新建分析',
+  running:'执行进度', results:'分析报告', history:'历史分析',
+  tools:'工具注册表', about:'关于项目',
+};
+
+// ══════════════════════════════════════════════════════════════════════════════
+//  Navigation
+// ══════════════════════════════════════════════════════════════════════════════
+function navigate(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  const page = document.getElementById('page-' + id);
+  if (page) {
+    page.classList.add('active');
+    page.classList.remove('animate-in');
+    void page.offsetWidth;
+    page.classList.add('animate-in');
+  }
+  document.querySelectorAll('.nav-item').forEach(n => {
+    if (n.getAttribute('onclick') === `navigate('${id}')`) n.classList.add('active');
+  });
+  document.getElementById('page-title').textContent = PAGE_TITLES[id] || id;
+  if (id === 'history') loadHistory();
+  if (id === 'dashboard') loadDashboard();
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+//  API helpers
+// ══════════════════════════════════════════════════════════════════════════════
+const API_BASE = '/api';
+
+async function apiFetch(path, opts = {}) {
+  const r = await fetch(API_BASE + path, opts);
+  if (!r.ok) {
+    const err = await r.json().catch(() => ({ detail: r.statusText }));
+    throw new Error(err.detail || r.statusText);
+  }
+  return r.json();
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+//  Backend health check
+// ══════════════════════════════════════════════════════════════════════════════
+async function checkBackend() {
+  try {
+    const cfg = await apiFetch('/config');
+    S.config = cfg;
+    document.getElementById('backend-status').innerHTML =
+      '<span class="dot green"></span>后端在线';
+    applyConfigToUI(cfg);
+  } catch {
+    document.getElementById('backend-status').innerHTML =
+      '<span class="dot red"></span>后端离线';
+    showNotify('⚠ 无法连接到后端，请先运行 uvicorn api:app --port 8000', 'error');
+  }
+}
+
+function applyConfigToUI(cfg) {
+  if (!cfg || !cfg.provider) return;
+  selectLLMCard(cfg.provider, false);
+  const modelNames = { deepseek:'DeepSeek ' + (cfg.model||'Chat'), openai:'OpenAI ' + (cfg.model||'GPT-4'), ollama:'Ollama ' + (cfg.model||'') };
+  document.getElementById('llm-tag').textContent = modelNames[cfg.provider] || cfg.provider;
+  document.getElementById('stat-llm').textContent = (cfg.model || cfg.provider).slice(0,14);
+  document.getElementById('current-llm-display').textContent =
+    `${cfg.provider.toUpperCase()} — ${cfg.model || '默认模型'}`;
+
+  document.getElementById('cfg-api-key').value = cfg.api_key_masked || (cfg.api_key ? '••••' : '');
+  document.getElementById('cfg-base-url').value = cfg.base_url || '';
+  document.getElementById('cfg-model').value = cfg.model || '';
+  document.getElementById('cfg-max-attempts').value = cfg.max_attempts || 5;
+  if (cfg.kernel) document.getElementById('cfg-kernel').value = cfg.kernel;
+  if (cfg.notebook_path) document.getElementById('cfg-notebook-path').value = cfg.notebook_path;
+  // BioEvaluator toggle
+  const bioChk = document.getElementById('cfg-bio-evaluator');
+  if (bioChk) {
+    bioChk.checked = !!cfg.bio_evaluator_enabled;
+    _updateBioToggleUI(!!cfg.bio_evaluator_enabled);
+  }
+  if (cfg.pubmed_api_key) document.getElementById('cfg-pubmed-api-key').value = cfg.pubmed_api_key;
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+//  Config page
+// ══════════════════════════════════════════════════════════════════════════════
+let _selectedProvider = 'deepseek';
+
+function _updateBioToggleUI(enabled) {
+  const track = document.getElementById('bio-toggle-track');
+  const thumb = document.getElementById('bio-toggle-thumb');
+  const group = document.getElementById('pubmed-key-group');
+  if (!track) return;
+  track.style.background = enabled ? 'var(--teal)' : '#1e293b';
+  track.style.borderColor = enabled ? 'var(--teal)' : 'rgba(255,255,255,0.2)';
+  if (thumb) thumb.style.left = enabled ? '21px' : '3px', thumb.style.background = enabled ? '#fff' : '#4b5563';
+  if (group) group.style.display = enabled ? 'block' : 'none';
+}
+// Wire toggle checkbox
+document.addEventListener('DOMContentLoaded', () => {
+  const chk = document.getElementById('cfg-bio-evaluator');
+  if (chk) chk.addEventListener('change', () => _updateBioToggleUI(chk.checked));
+});
+
+function selectLLMCard(type, updateUI = true) {
+  _selectedProvider = type;
+  ['deepseek','openai','ollama'].forEach(t =>
+    document.getElementById('llm-' + t).classList.toggle('selected', t === type));
+  const hints = {
+    deepseek: ['API 密钥 (DEEPSEEK_API_KEY)', 'platform.deepseek.com 获取', 'https://api.deepseek.com/v1'],
+    openai:   ['API 密钥 (OPENAI_API_KEY)', 'platform.openai.com 获取', 'https://api.openai.com/v1'],
+    ollama:   ['Ollama 地址（无需 API Key）', 'http://localhost:11434', 'http://localhost:11434'],
+  };
+  const [label, hint, baseUrl] = hints[type] || hints.deepseek;
+  document.getElementById('api-key-label').textContent = label;
+  document.getElementById('api-key-hint').textContent = hint;
+  const isOllama = type === 'ollama';
+  document.getElementById('cfg-api-key').placeholder = isOllama ? '（本地无需 API Key）' : 'sk-xxxxxxxx';
+  if (updateUI)
+    document.getElementById('cfg-base-url').value = baseUrl;
+}
+
+async function saveConfig() {
+  const cfg = {
+    provider: _selectedProvider,
+    api_key: document.getElementById('cfg-api-key').value.replace(/•/g, ''),
+    base_url: document.getElementById('cfg-base-url').value,
+    model: document.getElementById('cfg-model').value,
+    max_attempts: parseInt(document.getElementById('cfg-max-attempts').value) || 5,
+    kernel: document.getElementById('cfg-kernel').value,
+    notebook_path: document.getElementById('cfg-notebook-path').value,
+    bio_evaluator_enabled: document.getElementById('cfg-bio-evaluator')?.checked || false,
+    pubmed_api_key: document.getElementById('cfg-pubmed-api-key')?.value || '',
+  };
+  // 如果 api_key 是打码版（用户未修改），不覆盖
+  if (cfg.api_key === '') delete cfg.api_key;
+  try {
+    await apiFetch('/config', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify(cfg),
+    });
+    S.config = cfg;
+    applyConfigToUI({...cfg, api_key_masked: cfg.api_key ? cfg.api_key.slice(0,4)+'••••' : ''});
+    showNotify('✅ 配置已保存', 'success');
+  } catch (e) {
+    showNotify('❌ 保存失败：' + e.message, 'error');
+  }
+}
+
+async function testConnection() {
+  const cfg = {
+    provider: _selectedProvider,
+    api_key: document.getElementById('cfg-api-key').value.replace(/•/g, ''),
+    base_url: document.getElementById('cfg-base-url').value,
+    model: document.getElementById('cfg-model').value,
+    max_attempts: 5, kernel: 'python3', notebook_path: '',
+  };
+  const el = document.getElementById('test-result');
+  el.innerHTML = '<div class="alert alert-info">🔌 正在测试连接…</div>';
+  try {
+    const res = await apiFetch('/config/test', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify(cfg),
+    });
+    el.innerHTML = `<div class="alert alert-info" style="border-color:rgba(34,197,94,.5);background:rgba(34,197,94,.08);color:#86efac;">✅ 连接成功！模型回答：${escHtml(res.response)}</div>`;
+  } catch (e) {
+    el.innerHTML = `<div class="alert alert-error">❌ ${escHtml(e.message)}</div>`;
+  }
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+//  File upload
+// ══════════════════════════════════════════════════════════════════════════════
+function handleFileSelect(e) {
+  const f = e.target.files[0];
+  if (f) uploadFile(f);
+}
+function handleFileDrop(e) {
+  e.preventDefault();
+  document.getElementById('upload-zone').classList.remove('drag-over');
+  const f = e.dataTransfer.files[0];
+  if (f) uploadFile(f);
+}
+function clearFile() {
+  S.uploadedFilePath = null;
+  S.uploadedFileName = null;
+  document.getElementById('file-info').style.display = 'none';
+  document.getElementById('file-input').value = '';
+  document.getElementById('data-preview-empty').style.display = 'block';
+  document.getElementById('data-preview-content').style.display = 'none';
+  document.getElementById('start-btn').disabled = true;
+}
+
+async function uploadFile(file) {
+  const wrap = document.getElementById('upload-progress-wrap');
+  const fill = document.getElementById('upload-progress-fill');
+  const txt  = document.getElementById('upload-progress-text');
+  wrap.style.display = 'block';
+  fill.style.width = '20%';
+  txt.textContent = '上传中…';
+
+  const fd = new FormData();
+  fd.append('file', file);
+
+  try {
+    fill.style.width = '50%';
+    const res = await fetch('/api/upload', { method: 'POST', body: fd });
+    fill.style.width = '90%';
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.detail || res.statusText);
+    }
+    const data = await res.json();
+    fill.style.width = '100%';
+    txt.textContent = '上传完成';
+    setTimeout(() => { wrap.style.display = 'none'; }, 1000);
+
+    S.uploadedFilePath = data.file_path;
+    S.uploadedFileName = data.filename;
+
+    document.getElementById('file-name').textContent = data.filename;
+    document.getElementById('file-size').textContent = formatBytes(data.size) + ' · ' + data.filename.split('.').pop().toUpperCase();
+    document.getElementById('file-info').style.display = 'flex';
+
+    // Preview
+    showDataPreview(data.preview);
+
+    // Enable start
+    checkStartReady();
+    showNotify('✅ 文件上传成功', 'success');
+  } catch (e) {
+    wrap.style.display = 'none';
+    showNotify('❌ 上传失败：' + e.message, 'error');
+    document.getElementById('start-error').innerHTML = `<div class="alert alert-error">${escHtml(e.message)}</div>`;
+    document.getElementById('start-error').style.display = 'block';
+  }
+}
+
+function showDataPreview(previewStr) {
+  if (!previewStr) return;
+  try {
+    const data = JSON.parse(previewStr);
+    document.getElementById('data-preview-empty').style.display = 'none';
+    document.getElementById('data-preview-content').style.display = 'block';
+    if (data.shape) {
+      document.getElementById('prev-ncells').textContent = data.shape.n_cells?.toLocaleString() || '—';
+      document.getElementById('prev-ngenes').textContent = data.shape.n_genes?.toLocaleString() || '—';
+    }
+    const obsEl = document.getElementById('prev-obs');
+    const parts = [];
+    if (data.obs?.obs_columns_preview?.length)
+      parts.push('obs 列：' + data.obs.obs_columns_preview.slice(0,8).join(', '));
+    if (data.obsm_keys?.length)
+      parts.push('obsm：' + data.obsm_keys.join(', '));
+    if (data.layers?.length)
+      parts.push('layers：' + data.layers.join(', '));
+    obsEl.textContent = parts.join(' | ');
+  } catch {}
+}
+
+function checkStartReady() {
+  const ready = S.uploadedFilePath && document.getElementById('task-input').value.trim();
+  document.getElementById('start-btn').disabled = !ready;
+}
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('task-input').addEventListener('input', checkStartReady);
+});
+
+// ══════════════════════════════════════════════════════════════════════════════
+//  Example tasks
+// ══════════════════════════════════════════════════════════════════════════════
+const EXAMPLES = {
+  1: "对 PBMC 单细胞 RNA-seq 数据进行完整分析：质控过滤（去除高线粒体比例细胞）、归一化（log1p）、筛选高变基因、PCA 降维、UMAP 可视化、Leiden 聚类（resolution=0.5），并根据 marker 基因进行主要免疫细胞类型注释。",
+  2: "使用 PAGA 和 DPT 对造血干细胞分化数据进行轨迹推断分析，推断细胞分化方向和伪时间，并可视化发育轨迹图。",
+  3: "使用 Squidpy 对 Visium 空间转录组数据进行分析：空间基因表达可视化、空间自相关分析（Moran's I）、以及与 scRNA-seq 数据的整合去卷积。",
+  4: "使用 Harmony 对来自多个批次的 PBMC 单细胞数据进行批次效应校正，校正后重新聚类和 UMAP 可视化，评估校正效果。",
+};
+function insertExample(n) {
+  document.getElementById('task-input').value = EXAMPLES[n];
+  checkStartReady();
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+//  Start analysis
+// ══════════════════════════════════════════════════════════════════════════════
+function startAnalysis() {
+  const task = document.getElementById('task-input').value.trim();
+  if (!task) { showNotify('请输入分析任务描述', 'error'); return; }
+  if (!S.uploadedFilePath) { showNotify('请先上传数据文件', 'error'); return; }
+  if (!S.config.provider) {
+    showNotify('请先在【模型配置】页面设置 LLM', 'error');
+    return;
+  }
+  document.getElementById('start-modal-body').innerHTML = `
+    <div style="margin-bottom:12px;"><strong>任务：</strong><div style="margin-top:6px;padding:10px;background:var(--bg-surface);border-radius:8px;font-size:13px;">${escHtml(task.slice(0,200))}${task.length>200?'…':''}</div></div>
+    <div style="display:flex;gap:16px;font-size:13px;flex-wrap:wrap;">
+      <div><strong>文件：</strong>${escHtml(S.uploadedFileName||'—')}</div>
+      <div><strong>模型：</strong>${escHtml(S.config.provider||'—')} / ${escHtml(S.config.model||'默认')}</div>
+      <div><strong>重试：</strong>${S.config.max_attempts||5} 次</div>
+    </div>`;
+  document.getElementById('start-modal').classList.add('open');
+}
+
+async function confirmStart() {
+  closeModal('start-modal');
+  document.getElementById('confirm-start-btn').disabled = true;
+  const task = document.getElementById('task-input').value.trim();
+
+  // Build config (use real api_key from stored config, not masked)
+  const cfg = {
+    provider: S.config.provider || 'deepseek',
+    api_key: document.getElementById('cfg-api-key').value.replace(/•/g,'') || S.config.api_key || '',
+    base_url: S.config.base_url || '',
+    model: S.config.model || '',
+    max_attempts: S.config.max_attempts || 5,
+    kernel: S.config.kernel || 'auto',
+    notebook_path: S.config.notebook_path || './examples/notebooks/analysis.ipynb',
+  };
+
+  try {
+    const res = await apiFetch('/tasks', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ task, file_path: S.uploadedFilePath, config: cfg }),
+    });
+    S.taskId = res.task_id;
+    S.steps = [];
+    S.logs = [];
+    S.reportContent = null;
+    S.startedAt = Date.now();
+
+    // Update running page info
+    document.getElementById('running-task-title').textContent = task.slice(0,80);
+    document.getElementById('running-task-meta').textContent =
+      `文件：${S.uploadedFileName||'—'} | 语言：自动检测 | 模型：${cfg.provider}`;
+    document.getElementById('step-list').innerHTML = '';
+    document.getElementById('log-console').innerHTML = '';
+
+    connectSSE(S.taskId);
+    navigate('running');
+    showNotify('✅ 分析任务已提交', 'success');
+
+    // Elapsed timer
+    clearInterval(S.elapsedTimer);
+    S.elapsedTimer = setInterval(updateElapsed, 1000);
+  } catch (e) {
+    document.getElementById('confirm-start-btn').disabled = false;
+    showNotify('❌ 启动失败：' + e.message, 'error');
+    document.getElementById('start-error').innerHTML = `<div class="alert alert-error">${escHtml(e.message)}</div>`;
+    document.getElementById('start-error').style.display = 'block';
+  }
+}
+
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+function updateElapsed() {
+  if (!S.startedAt) return;
+  const sec = Math.floor((Date.now() - S.startedAt) / 1000);
+  const m = Math.floor(sec / 60), s = sec % 60;
+  document.getElementById('running-elapsed').textContent = `已用时：${m}m ${String(s).padStart(2,'0')}s`;
+}
+
+async function stopTask() {
+  if (!S.taskId) return;
+  try {
+    await fetch(`/api/tasks/${S.taskId}`, { method: 'DELETE' });
+    showNotify('已发送中止请求', 'info');
+  } catch {}
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+//  SSE connection
+// ══════════════════════════════════════════════════════════════════════════════
+function connectSSE(taskId) {
+  if (S.eventSource) { S.eventSource.close(); S.eventSource = null; }
+  const es = new EventSource(`/api/tasks/${taskId}/events`);
+  S.eventSource = es;
+
+  es.onmessage = (e) => {
+    if (!e.data || e.data.startsWith(':')) return;
+    try {
+      const event = JSON.parse(e.data);
+      handleSSEEvent(event);
+    } catch {}
+  };
+  es.onerror = () => {
+    // SSE will auto-reconnect; just log
+  };
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+//  SSE event handlers
+// ══════════════════════════════════════════════════════════════════════════════
+function handleSSEEvent({ type, data }) {
+  switch (type) {
+    case 'log':
+      appendLog(data.time, data.msg, data.level);
+      break;
+
+    case 'data_preview':
+      break;  // Already handled at upload time
+
+    case 'planning': {
+      S.steps = data.steps.map(s => ({
+        id: s.id, description: s.description,
+        status: 'pending', attempts: 0, code: '', language: data.language, tools: [],
+      }));
+      buildStepList();
+      updateProgress(0, data.total);
+      const langTag = document.getElementById('lang-tag');
+      langTag.textContent = data.language === 'r' ? 'R' : 'Python';
+      appendLog(data.ts?.slice(11,19)||now(), `[PLANNER] 规划完成，共 ${data.total} 步骤，语言：${data.language}`, 'sys');
+      break;
+    }
+
+    case 'step_start': {
+      updateStepStatus(data.step_id, 'running');
+      updateProgress(data.current - 1, data.total);
+      document.getElementById('running-step-info').textContent = `步骤 ${data.current} / ${data.total}`;
+      document.getElementById('current-step-desc').textContent = `步骤 ${data.step_id}：${data.description}`;
+      document.getElementById('current-code-card').style.display = 'block';
+      appendLog(data.ts?.slice(11,19)||now(), `[STEP ${data.step_id}] 开始：${data.description}`, 'info');
+      break;
+    }
+
+    case 'step_code': {
+      const step = S.steps.find(s => s.id === data.step_id);
+      if (step) { step.code = data.code; step.attempts = data.attempt; step.language = data.language; step.tools = data.tools; }
+      showCurrentCode(data.code, data.language, data.attempt, data.tools);
+      updateStepBody(data.step_id);
+      appendLog(data.ts?.slice(11,19)||now(), `[CODE] 步骤 ${data.step_id} 代码已生成（第 ${data.attempt} 次）`, 'info');
+      break;
+    }
+
+    case 'step_retry': {
+      const step = S.steps.find(s => s.id === data.step_id);
+      if (step) step.attempts = data.attempt + 1;
+      if (data.bio_validation_failed) {
+        appendLog(data.ts?.slice(11,19)||now(), `[BIO] 步骤 ${data.step_id} 第 ${data.attempt} 次生物学验证未通过，正在优化…`, 'warn');
+      } else {
+        appendLog(data.ts?.slice(11,19)||now(), `[EVAL] 步骤 ${data.step_id} 第 ${data.attempt} 次失败，正在优化…`, 'warn');
+      }
+      // Show error excerpt
+      if (data.error && !data.bio_validation_failed) {
+        const short = data.error.split('\n').slice(-3).join(' ').slice(0,120);
+        appendLog(data.ts?.slice(11,19)||now(), '  └─ ' + short, 'error');
+      }
+      break;
+    }
+
+    case 'bio_validation_start': {
+      appendLog(data.ts?.slice(11,19)||now(), `[BIO] 步骤 ${data.step_id} 正在搜索 PubMed 文献进行生物学验证…`, 'info');
+      // Mark step with bio-checking indicator
+      const stepEl = document.getElementById(`step-${data.step_id}`);
+      if (stepEl) {
+        let badge = stepEl.querySelector('.bio-badge');
+        if (!badge) {
+          badge = document.createElement('span');
+          badge.className = 'bio-badge';
+          badge.style.cssText = 'margin-left:8px;font-size:11px;padding:2px 7px;border-radius:10px;background:rgba(124,58,237,.15);color:#a78bfa;border:1px solid rgba(124,58,237,.3);';
+          badge.textContent = '🧬 Bio验证中…';
+          const header = stepEl.querySelector('.step-header');
+          if (header) header.appendChild(badge);
+        }
+      }
+      break;
+    }
+
+    case 'bio_validation_result': {
+      const passed = data.passed;
+      const refs = data.references || [];
+      const stepEl = document.getElementById(`step-${data.step_id}`);
+      // Update/replace the bio badge
+      if (stepEl) {
+        const badge = stepEl.querySelector('.bio-badge');
+        if (badge) {
+          badge.textContent = passed ? '🧬 Bio ✓' : '🧬 Bio ✗';
+          badge.style.cssText = passed
+            ? 'margin-left:8px;font-size:11px;padding:2px 7px;border-radius:10px;background:rgba(0,212,170,.12);color:var(--teal);border:1px solid rgba(0,212,170,.3);'
+            : 'margin-left:8px;font-size:11px;padding:2px 7px;border-radius:10px;background:rgba(251,146,60,.12);color:#fb923c;border:1px solid rgba(251,146,60,.3);';
+        }
+        // Append detail panel inside step body
+        const body = stepEl.querySelector('.step-body');
+        if (body) {
+          const existing = body.querySelector('.bio-detail');
+          if (existing) existing.remove();
+          const detail = document.createElement('div');
+          detail.className = 'bio-detail';
+          detail.style.cssText = 'margin-top:10px;padding:10px 12px;border-radius:8px;font-size:12px;line-height:1.6;' +
+            (passed ? 'background:rgba(0,212,170,.07);border:1px solid rgba(0,212,170,.2);' : 'background:rgba(251,146,60,.07);border:1px solid rgba(251,146,60,.2);');
+          const feedbackHtml = (data.feedback || '').replace(/\n/g, '<br>');
+          const refsHtml = refs.length
+            ? '<div style="margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.08);font-size:11px;color:var(--text-mute);">' +
+              '<strong style="color:var(--text-dim);">参考文献：</strong><br>' +
+              refs.map(r => `<a href="${r.url}" target="_blank" style="color:var(--teal);text-decoration:none;">` +
+                `[${r.year}] ${r.title || 'PMID:'+r.pmid} (${r.journal})</a>`).join('<br>') +
+              '</div>'
+            : '';
+          const qHtml = data.search_query
+            ? `<div style="margin-top:6px;font-size:10.5px;color:var(--text-mute);">🔍 查询词：<code style="color:#94a3b8">${data.search_query}</code></div>`
+            : '';
+          detail.innerHTML = feedbackHtml + refsHtml + qHtml;
+          body.appendChild(detail);
+          // Make body visible if collapsed
+          if (body.style.display === 'none') body.style.display = 'block';
+        }
+      }
+      const verb = passed ? '通过' : '未通过';
+      const logLevel = passed ? 'success' : 'warn';
+      appendLog(data.ts?.slice(11,19)||now(), `[BIO] 步骤 ${data.step_id} 生物学验证${verb}（置信度 ${((data.confidence||0)*100).toFixed(0)}%，找到 ${refs.length} 篇文献）`, logLevel);
+      break;
+    }
+
+    case 'step_success': {
+      updateStepStatus(data.step_id, 'success');
+      const step = S.steps.find(s => s.id === data.step_id);
+      if (step) step.attempts = data.attempt;
+      updateStepBody(data.step_id);
+      appendLog(data.ts?.slice(11,19)||now(), `[STEP ${data.step_id}] ✓ 成功（第 ${data.attempt} 次尝试）`, 'success');
+      break;
+    }
+
+    case 'step_failed': {
+      updateStepStatus(data.step_id, 'failed');
+      appendLog(data.ts?.slice(11,19)||now(), `[STEP ${data.step_id}] ✗ 全部 ${data.attempts} 次尝试均失败`, 'error');
+      break;
+    }
+
+    case 'report_ready': {
+      S.reportContent = data.report_content;
+      appendLog(data.ts?.slice(11,19)||now(), '[REPORT] 分析报告已生成', 'success');
+      break;
+    }
+
+    case 'complete': {
+      updateProgress(S.steps.length, S.steps.length);
+      document.getElementById('running-status-tag').className = 'tag';
+      document.getElementById('running-status-tag').style.cssText = 'background:rgba(34,197,94,.12);color:var(--green);border:1px solid rgba(34,197,94,.3);';
+      document.getElementById('running-status-tag').textContent = '✓ 已完成';
+      document.getElementById('stop-btn').disabled = true;
+      clearInterval(S.elapsedTimer);
+      appendLog(data.ts?.slice(11,19)||now(), '[SYSTEM] 全部步骤完成！', 'success');
+      if (S.eventSource) { S.eventSource.close(); S.eventSource = null; }
+      if (data.report_content) S.reportContent = data.report_content;
+      showNotify('🎉 分析完成，正在加载报告…', 'success');
+      setTimeout(() => { buildResultsPage(); navigate('results'); }, 1500);
+      break;
+    }
+
+    case 'error': {
+      document.getElementById('running-status-tag').className = 'tag red';
+      document.getElementById('running-status-tag').textContent = '✗ 出错';
+      appendLog(data.ts?.slice(11,19)||now(), `[ERROR] ${data.message}`, 'error');
+      clearInterval(S.elapsedTimer);
+      if (S.eventSource) { S.eventSource.close(); S.eventSource = null; }
+      showNotify('❌ 分析出错：' + (data.message||'').slice(0,80), 'error');
+      break;
+    }
+
+    case 'stopped': {
+      document.getElementById('running-status-tag').textContent = '⏹ 已中止';
+      appendLog(data.ts?.slice(11,19)||now(), '[SYSTEM] 分析已中止', 'warn');
+      clearInterval(S.elapsedTimer);
+      if (S.eventSource) { S.eventSource.close(); S.eventSource = null; }
+      break;
+    }
+  }
+}
+
+function now() { return new Date().toTimeString().slice(0,8); }
+
+// ══════════════════════════════════════════════════════════════════════════════
+//  Step list rendering
+// ══════════════════════════════════════════════════════════════════════════════
+function buildStepList() {
+  const container = document.getElementById('step-list');
+  container.innerHTML = '';
+  S.steps.forEach(s => {
+    const el = document.createElement('div');
+    el.id = `step-item-${s.id}`;
+    el.className = 'step-item';
+    el.innerHTML = stepItemHTML(s);
+    container.appendChild(el);
+  });
+}
+
+function stepItemHTML(s) {
+  const statusCls = s.status === 'running' ? 'running' : s.status === 'success' ? 'success' : s.status === 'failed' ? 'failed' : '';
+  const numIcon = s.status === 'running' ? '<span class="spinner">⟳</span>' : s.status === 'success' ? '✓' : s.status === 'failed' ? '✗' : s.id;
+  const statusText = s.status === 'running' ? '执行中…' : s.status === 'success' ? `✓ 成功 (${s.attempts}次)` : s.status === 'failed' ? `✗ 失败 (${s.attempts}次)` : '待执行';
+  const bodyHTML = s.code ? `
+    <div class="step-body" id="step-body-${s.id}">
+      ${s.attempts > 1 ? `<div class="attempt-tag">第 ${s.attempts} 次尝试</div>` : ''}
+      ${s.status === 'success' ? '<div class="attempt-tag ok">✓ 执行成功</div>' : ''}
+      ${s.tools?.length ? `<div style="font-size:12px;color:var(--text-mute);margin-bottom:8px;">工具：${s.tools.map(t=>`<span class="tool-chip ${s.language}">${t}</span>`).join(' ')}</div>` : ''}
+      <div class="code-block">
+        <div class="code-toolbar"><span class="code-lang">${s.language}</span><span class="code-copy" onclick="copyCode(this)">📋 复制</span></div>
+        <pre><code class="language-${s.language}">${escHtml(s.code)}</code></pre>
+      </div>
+    </div>` : '';
+  return `
+    <div class="step-header" onclick="toggleStep(this)">
+      <div class="step-num ${statusCls}">${numIcon}</div>
+      <div class="step-title">${escHtml(s.description)}</div>
+      <div class="step-status ${statusCls}">${statusText}</div>
+      <span class="step-arrow">▶</span>
+    </div>${bodyHTML}`;
+}
+
+function updateStepStatus(stepId, status) {
+  const step = S.steps.find(s => s.id === stepId);
+  if (step) step.status = status;
+  const el = document.getElementById(`step-item-${stepId}`);
+  if (!el) return;
+  el.className = 'step-item ' + (status === 'running' ? 'running' : status === 'success' ? 'success' : status === 'failed' ? 'failed' : '');
+  el.innerHTML = stepItemHTML(step || { id: stepId, status, description: '—', attempts: 0, code: '', language: 'python', tools: [] });
+  hljs.highlightAll();
+}
+
+function updateStepBody(stepId) {
+  const step = S.steps.find(s => s.id === stepId);
+  if (!step) return;
+  const el = document.getElementById(`step-item-${stepId}`);
+  if (!el) return;
+  el.innerHTML = stepItemHTML(step);
+  // Auto-open running step
+  if (step.status === 'running' || step.status === 'success') {
+    const body = el.querySelector('.step-body');
+    const arrow = el.querySelector('.step-arrow');
+    if (body) { body.classList.add('open'); }
+    if (arrow) arrow.classList.add('open');
+  }
+  hljs.highlightAll();
+}
+
+function toggleStep(header) {
+  const body = header.nextElementSibling;
+  const arrow = header.querySelector('.step-arrow');
+  if (!body || !body.classList.contains('step-body')) return;
+  body.classList.toggle('open');
+  if (arrow) arrow.classList.toggle('open');
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+//  Current code panel
+// ══════════════════════════════════════════════════════════════════════════════
+function showCurrentCode(code, lang, attempt, tools) {
+  const el = document.getElementById('current-code-el');
+  el.className = `language-${lang}`;
+  el.textContent = code;
+  document.getElementById('current-code-lang').textContent = lang;
+  document.getElementById('current-attempt-tag').innerHTML =
+    `<div class="attempt-tag">🔄 第 ${attempt} 次尝试</div>`;
+  document.getElementById('current-tools-row').innerHTML =
+    tools?.length ? '工具：' + tools.map(t=>`<span class="tool-chip ${lang}">${t}</span>`).join(' ') : '';
+  hljs.highlightElement(el);
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+//  Progress
+// ══════════════════════════════════════════════════════════════════════════════
+function updateProgress(done, total) {
+  const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+  document.getElementById('progress-fill').style.width = pct + '%';
+  document.getElementById('progress-pct').textContent = pct + '%';
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+//  Log console
+// ══════════════════════════════════════════════════════════════════════════════
+function appendLog(time, msg, level) {
+  const el = document.getElementById('log-console');
+  const cls = level === 'success' ? 'log-success' : level === 'warn' ? 'log-warn' : level === 'error' ? 'log-error' : level === 'sys' ? 'log-sys' : 'log-info';
+  const line = document.createElement('div');
+  line.className = 'log-line';
+  line.innerHTML = `<span class="log-time">${escHtml(time)}</span><span class="${cls}">${escHtml(msg)}</span>`;
+  el.appendChild(line);
+  el.scrollTop = el.scrollHeight;
+  // Keep last 300 lines
+  while (el.children.length > 300) el.removeChild(el.firstChild);
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+//  Results page
+// ══════════════════════════════════════════════════════════════════════════════
+async function buildResultsPage() {
+  // Try to get report from state first, then from API
+  let reportContent = S.reportContent;
+  if (!reportContent && S.taskId) {
+    try {
+      const res = await apiFetch(`/tasks/${S.taskId}/report`);
+      reportContent = res.content;
+      S.reportContent = reportContent;
+    } catch {}
+  }
+
+  if (!reportContent) {
+    document.getElementById('results-empty').style.display = 'block';
+    document.getElementById('results-content').style.display = 'none';
+    return;
+  }
+
+  document.getElementById('results-empty').style.display = 'none';
+  document.getElementById('results-content').style.display = 'flex';
+
+  // Render markdown
+  if (typeof marked !== 'undefined') {
+    document.getElementById('report-render').innerHTML = marked.parse(reportContent);
+  } else {
+    document.getElementById('report-render').innerHTML = `<pre>${escHtml(reportContent)}</pre>`;
+  }
+
+  // TOC from h2/h3 headings
+  const toc = document.getElementById('report-toc');
+  toc.innerHTML = '<div style="font-size:11px;color:var(--text-mute);margin-bottom:6px;text-transform:uppercase;letter-spacing:.5px;">目录</div>';
+  document.querySelectorAll('#report-render h2, #report-render h3').forEach((h, i) => {
+    const id = 'h-' + i;
+    h.id = id;
+    const el = document.createElement('div');
+    el.style.cssText = 'font-size:12px;padding:4px 8px;border-radius:5px;cursor:pointer;color:var(--text-mute);';
+    el.style.paddingLeft = h.tagName === 'H3' ? '16px' : '8px';
+    el.textContent = h.textContent;
+    el.onclick = () => h.scrollIntoView({behavior:'smooth'});
+    el.onmouseover = () => { el.style.background = 'var(--bg-hover)'; el.style.color = 'var(--text)'; };
+    el.onmouseout = () => { el.style.background = ''; el.style.color = 'var(--text-mute)'; };
+    toc.appendChild(el);
+  });
+
+  // Steps tab
+  const stepsList = document.getElementById('result-steps-list');
+  stepsList.innerHTML = '';
+  S.steps.forEach(s => {
+    const el = document.createElement('div');
+    el.id = `res-step-${s.id}`;
+    el.className = 'step-item ' + (s.status === 'success' ? 'success' : s.status === 'failed' ? 'failed' : '');
+    el.innerHTML = stepItemHTML(s);
+    stepsList.appendChild(el);
+  });
+
+  hljs.highlightAll();
+}
+
+function downloadReport() {
+  if (!S.reportContent) { showNotify('暂无报告可下载', 'error'); return; }
+  const blob = new Blob([S.reportContent], {type:'text/markdown'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `analysis_report_${S.taskId || 'unknown'}.md`;
+  a.click();
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+//  History
+// ══════════════════════════════════════════════════════════════════════════════
+async function loadHistory() {
+  const tbody = document.getElementById('history-table');
+  try {
+    const records = await apiFetch('/history');
+    if (!records.length) {
+      tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--text-mute);padding:24px;">暂无历史记录</td></tr>';
+      return;
+    }
+    tbody.innerHTML = records.map(r => {
+      const dotCls = r.status === 'complete' ? 'green' : r.status === 'running' ? 'blue' : r.status === 'error' ? 'red' : 'yellow';
+      const stText = { complete:'完成', running:'运行中', error:'出错', stopped:'已中止', pending:'准备中' }[r.status] || r.status;
+      const stepsInfo = r.total_steps ? `${r.current_step}/${r.total_steps}` : '—';
+      return `<tr>
+        <td style="color:var(--text-mute);font-size:11px;">${r.task_id?.slice(0,8)}</td>
+        <td style="max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escHtml((r.task||'').slice(0,60))}</td>
+        <td><span class="tool-chip ${r.language==='r'?'r':'python'}">${r.language==='r'?'R':'Python'}</span></td>
+        <td>${stepsInfo}</td>
+        <td><span class="dot ${dotCls}"></span>${stText}</td>
+        <td style="color:var(--text-mute);font-size:11.5px;">${r.created_at?.slice(0,16).replace('T',' ')||'—'}</td>
+        <td>
+          ${r.status === 'complete' ? `<button class="btn btn-ghost btn-sm" onclick="loadTaskReport('${r.task_id}')">报告</button>` : ''}
+          ${r.status === 'running' ? `<button class="btn btn-ghost btn-sm" onclick="reconnectTask('${r.task_id}')">进度</button>` : ''}
+        </td>
+      </tr>`;
+    }).join('');
+  } catch (e) {
+    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--red);padding:24px;">加载失败：${escHtml(e.message)}</td></tr>`;
+  }
+}
+
+async function loadTaskReport(taskId) {
+  S.taskId = taskId;
+  try {
+    const res = await apiFetch(`/tasks/${taskId}/report`);
+    S.reportContent = res.content;
+    // Also try to get step info
+    try {
+      const status = await apiFetch(`/tasks/${taskId}/status`);
+      S.steps = (status.steps || []).map(s => ({...s, status:'success', attempts:1, code:'', language: status.language||'python', tools:[]}));
+    } catch {}
+    buildResultsPage();
+    navigate('results');
+  } catch (e) {
+    showNotify('报告加载失败：' + e.message, 'error');
+  }
+}
+
+async function reconnectTask(taskId) {
+  S.taskId = taskId;
+  try {
+    const status = await apiFetch(`/tasks/${taskId}/status`);
+    S.steps = (status.steps || []).map(s => ({...s, status:'pending', attempts:0, code:'', language: status.language||'python', tools:[]}));
+    document.getElementById('running-task-title').textContent = (status.task||'').slice(0,80);
+    buildStepList();
+    connectSSE(taskId);
+    navigate('running');
+  } catch (e) {
+    showNotify('重连失败：' + e.message, 'error');
+  }
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+//  Dashboard
+// ══════════════════════════════════════════════════════════════════════════════
+async function loadDashboard() {
+  try {
+    const records = await apiFetch('/history');
+    document.getElementById('stat-total').textContent = records.length;
+    document.getElementById('stat-ok').textContent = records.filter(r => r.status === 'complete').length;
+    document.getElementById('stat-running').textContent = records.filter(r => r.status === 'running').length;
+
+    const tbody = document.getElementById('dash-history-table');
+    if (!records.length) {
+      tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--text-mute);padding:24px;">暂无历史记录，点击"开始新分析"创建第一个任务</td></tr>';
+      return;
+    }
+    tbody.innerHTML = records.slice(0,5).map(r => {
+      const dotCls = r.status === 'complete' ? 'green' : r.status === 'running' ? 'blue' : r.status === 'error' ? 'red' : 'yellow';
+      const stText = { complete:'成功', running:'运行中', error:'出错', stopped:'已中止' }[r.status] || r.status;
+      const stepsInfo = r.total_steps ? `${r.current_step}/${r.total_steps}` : '—';
+      return `<tr>
+        <td style="max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escHtml((r.task||'').slice(0,60))}</td>
+        <td style="color:var(--text-mute);">${escHtml(r.file_path?.split('/').pop()||r.file_path||'—')}</td>
+        <td><span class="tool-chip ${r.language==='r'?'r':'python'}">${r.language==='r'?'R':'Python'}</span></td>
+        <td><span class="dot ${dotCls}"></span>${stText}</td>
+        <td>${stepsInfo}</td>
+        <td style="color:var(--text-mute);font-size:11.5px;">${r.created_at?.slice(0,16).replace('T',' ')||'—'}</td>
+        <td>${r.status==='complete'?`<button class="btn btn-ghost btn-sm" onclick="loadTaskReport('${r.task_id}')">报告</button>`:r.status==='running'?`<button class="btn btn-ghost btn-sm" onclick="reconnectTask('${r.task_id}')">进度</button>`:''}</td>
+      </tr>`;
+    }).join('');
+  } catch {}
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+//  Tab switcher
+// ══════════════════════════════════════════════════════════════════════════════
+function switchTab(el, tabId) {
+  el.closest('.tabs').querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  ['report-tab','steps-tab'].forEach(id => {
+    const t = document.getElementById(id);
+    if (t) t.style.display = id === tabId ? 'block' : 'none';
+  });
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+//  Notifications
+// ══════════════════════════════════════════════════════════════════════════════
+function showNotify(msg, type='info') {
+  const icons = { success:'✅', error:'❌', info:'ℹ️' };
+  const el = document.createElement('div');
+  el.className = `notify-item ${type}`;
+  el.innerHTML = `<span>${icons[type]||'📌'}</span><span>${escHtml(msg)}</span>`;
+  document.getElementById('notify').appendChild(el);
+  setTimeout(() => el.remove(), 4000);
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+//  Utilities
+// ══════════════════════════════════════════════════════════════════════════════
+function escHtml(s) {
+  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function formatBytes(b) {
+  if (b > 1e9) return (b/1e9).toFixed(1)+' GB';
+  if (b > 1e6) return (b/1e6).toFixed(1)+' MB';
+  return (b/1e3).toFixed(1)+' KB';
+}
+function copyCode(btn) {
+  const code = btn.closest('.code-block').querySelector('code').innerText;
+  navigator.clipboard.writeText(code).then(() => {
+    btn.textContent = '✓ 已复制';
+    setTimeout(() => btn.textContent = '📋 复制', 2000);
+  });
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+//  Init
+// ══════════════════════════════════════════════════════════════════════════════
+document.addEventListener('DOMContentLoaded', () => {
+  checkBackend();
+  hljs.highlightAll();
+});
+</script>
+</body>
+</html>

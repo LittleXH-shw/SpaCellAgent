@@ -1,0 +1,16 @@
+services:
+  spacellagent:
+    build: .
+    ports:
+      - "8000:8000"
+    volumes:
+      # 持久化数据目录，容器删除后数据不丢失
+      - ./uploads:/app/uploads
+      - ./reports:/app/reports
+      - ./logs:/app/logs
+      - ./examples:/app/examples
+      # 挂载配置文件（如已有可直接使用）
+      - ./.env:/app/.env
+    environment:
+      - PYTHONUNBUFFERED=1
+    restart: unless-stopped
